@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeStage: code typing reels synced to music</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%231e1e2e'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%234fc1ff' font-family='monospace'%3E%3C/%3E%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">&lt;/&gt;</span> CodeStage</div>
+  <div class="top-status">
+    <span id="statusLine" class="status-line"></span>
+    <span id="exportHint" class="export-hint"></span>
+  </div>
+  <div class="top-actions">
+    <button id="demoBtn" type="button">Demo track</button>
+    <button id="exportProjectBtn" type="button">Export project</button>
+    <label class="file-btn">Import project<input id="importProjectInput" type="file" accept="application/json,.json" hidden></label>
+    <button id="exportVideoBtn" type="button" class="primary">Export video</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="code-col" aria-label="Code">
+    <div class="col-head">
+      <input id="filename" type="text" value="Program.cs" spellcheck="false" aria-label="File name">
+    </div>
+    <textarea id="code" spellcheck="false" aria-label="C# code"></textarea>
+    <div class="terminal-box">
+      <div class="mini-label">Terminal finale lines</div>
+      <textarea id="terminalLines" rows="3" spellcheck="false" aria-label="Terminal output lines"></textarea>
+    </div>
+  </section>
+
+  <section class="stage-wrap" aria-label="Stage preview">
+    <div class="stage-frame">
+      <canvas id="stage" width="1080" height="1920"></canvas>
+    </div>
+  </section>
+
+  <aside class="sidebar" aria-label="Controls">
+    <div class="side-section">
+      <h2>Audio</h2>
+      <div id="dropZone" class="drop-zone" tabindex="0" title="Drop an MP3 here or click to choose">
+        <span class="drop-title">Drop MP3 / click to choose</span>
+        <span id="audioName" class="audio-name">No audio loaded</span>
+        <input id="audioInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+      </div>
+    </div>
+
+    <div class="side-section sync-section">
+      <h2>Sync <span class="head-note"><span id="chunkCount">0</span> chunks</span></h2>
+      <div class="row">
+        <button id="tapModeBtn" type="button" class="grow">Start tap-to-sync</button>
+      </div>
+      <div class="row">
+        <button id="autoDistributeBtn" type="button" class="grow">Auto-distribute</button>
+        <button id="clearMarkersBtn" type="button">Clear</button>
+      </div>
+      <div class="row bpm-row">
+        <label class="inline-label">BPM<input id="bpm" type="number" min="30" max="300" step="0.1" value="120"></label>
+        <button id="tapTempoBtn" type="button">Tap tempo</button>
+        <button id="beatGridBtn" type="button">On beats</button>
+      </div>
+      <div id="markerList" class="marker-list"></div>
+    </div>
+
+    <div class="side-section">
+      <h2>Stage &amp; FX</h2>
+      <div class="grid2">
+        <label>Theme
+          <select id="themeSelect">
+            <option>Dark+</option>
+            <option>Monokai</option>
+            <option>Dracula</option>
+            <option>One Dark</option>
+            <option>Solarized Dark</option>
+          </select>
+        </label>
+        <label>Font size <span id="fontSizeLabel"></span><input id="fontSize" type="range" min="24" max="52" step="1" value="30"></label>
+      </div>
+      <div class="check-row">
+        <label class="check"><input id="fxEnabled" type="checkbox" checked> Concert FX</label>
+        <label class="check"><input id="shakeEnabled" type="checkbox" checked> Shake</label>
+        <label class="check"><input id="finaleEnabled" type="checkbox" checked> Finale</label>
+      </div>
+      <div class="grid2">
+        <label>FX intensity <span id="fxIntensityLabel"></span><input id="fxIntensity" type="range" min="0" max="2" step="0.05" value="1"></label>
+        <label>Finale delay (s)<input id="finaleDelay" type="number" min="0" max="10" step="0.1" value="0.6"></label>
+      </div>
+    </div>
+
+    <div class="keys-line"><kbd>Space</kbd>/<kbd>M</kbd> tap &middot; <kbd>P</kbd> play &middot; <kbd>R</kbd> trim start &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> nudge marker</div>
+  </aside>
+</main>
+
+<footer class="transport" aria-label="Transport">
+  <button id="playBtn" type="button" class="primary play-btn" title="Play or pause (P)">Play</button>
+  <button id="stopBtn" type="button" title="Back to trim start (R)">&#9198;</button>
+  <span id="timeLabel" class="time-label">0.00 / 0.00s</span>
+  <canvas id="waveform" width="1080" height="140" title="Click to seek"></canvas>
+  <label class="transport-field">Trim start<input id="trimStart" type="number" min="0" step="0.1" value="0"></label>
+  <label class="transport-field">Trim end<input id="trimEnd" type="number" min="0" step="0.1" value="0"></label>
+  <label class="transport-field">Speed
+    <select id="speedSelect">
+      <option value="0.5">0.5x</option>
+      <option value="0.75">0.75x</option>
+      <option value="1" selected>1x</option>
+    </select>
+  </label>
+  <div class="tap-box">
+    <span id="tapProgress" class="tap-progress"></span>
+    <button id="tapBtn" type="button" class="tap" title="Tap marker (Space or M in tap mode)">TAP</button>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
