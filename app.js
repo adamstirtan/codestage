@@ -773,7 +773,7 @@ function hexA(hex, alpha) {
   return `rgba(${r},${g},${b},${clamp(alpha, 0, 1)})`;
 }
 
-const LAYOUT = { titleH: 62, tabH: 58, crumbH: 46, statusH: 50, activityW: 58, explorerW: 178, gutterW: 68, minimapW: 88 };
+const LAYOUT = { titleH: 62, tabH: 58, crumbH: 46, statusH: 50, activityW: 74, explorerW: 0, gutterW: 68, minimapW: 88 };
 function editorArea(win) {
   const x = win.x + LAYOUT.activityW + LAYOUT.explorerW;
   const y = win.y + LAYOUT.titleH + LAYOUT.tabH + LAYOUT.crumbH;
@@ -810,43 +810,6 @@ function drawEditorChrome(ctx, theme, win, t, pos) {
   ctx.fillStyle = theme.activity;
   ctx.fillRect(win.x, win.y + titleH, activityW, win.h - titleH);
   drawActivityIcons(ctx, theme, win);
-
-  // Explorer sidebar.
-  const ex = win.x + activityW;
-  ctx.fillStyle = theme.sidebar;
-  ctx.fillRect(ex, win.y + titleH, explorerW, win.h - titleH);
-  ctx.fillStyle = theme.sidebarText;
-  ctx.font = "600 19px 'Segoe UI', system-ui, sans-serif";
-  ctx.fillText("EXPLORER", ex + 16, win.y + titleH + 30);
-  ctx.font = "21px 'Segoe UI', system-ui, sans-serif";
-  ctx.fillText("v  CODESTAGE", ex + 14, win.y + titleH + 72);
-  const files = [
-    { name: state.filename, badge: "C#", colour: "#9b4f96", active: true },
-    { name: "Stage.cs", badge: "C#", colour: "#9b4f96" },
-    { name: "Lights.cs", badge: "C#", colour: "#9b4f96" },
-    { name: "CodeStage.csproj", badge: "<>", colour: "#e8a33d" },
-    { name: "README.md", badge: "M", colour: "#519aba" },
-  ];
-  files.forEach((f, i) => {
-    const fy = win.y + titleH + 112 + i * 44;
-    if (f.active) {
-      ctx.fillStyle = "rgba(255,255,255,0.10)";
-      ctx.fillRect(ex, fy - 20, explorerW, 40);
-    }
-    ctx.fillStyle = f.colour;
-    roundRect(ctx, ex + 18, fy - 13, 30, 26, 5); ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.font = "700 15px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(f.badge, ex + 33, fy + 1);
-    ctx.textAlign = "left";
-    ctx.fillStyle = theme.sidebarText;
-    ctx.font = "18px 'Segoe UI', system-ui, sans-serif";
-    ctx.save();
-    ctx.beginPath(); ctx.rect(ex + 52, fy - 16, explorerW - 58, 32); ctx.clip();
-    ctx.fillText(f.name, ex + 54, fy + 1);
-    ctx.restore();
-  });
 
   // Tab bar.
   const tabY = win.y + titleH;
@@ -1165,7 +1128,7 @@ function drawProgressStrip(ctx, theme, t) {
   ctx.fillStyle = "rgba(255,255,255,0.5)";
   ctx.font = "24px 'Segoe UI', system-ui, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText("made with CodeStage", W - 48, y);
+  ctx.fillText("made with CodeStage by Adam Stirtan", W - 48, y);
   ctx.textAlign = "left";
   const barY = y + 52, barW = W - 96;
   ctx.fillStyle = "rgba(255,255,255,0.14)";
