@@ -117,6 +117,7 @@ const state = {
 let audioCtx = null;
 let audioBuffer = null;
 let peaks = [];
+let bufferPeak = 0; // loudest sample 0..1, for silence detection and auto-gain
 let energy = []; // RMS per 50ms slice, normalized 0..1
 const ENERGY_STEP = 0.05;
 
@@ -193,7 +194,8 @@ function startPlayback(fromOffset, extraDestination) {
   src.buffer = audioBuffer;
   src.playbackRate.value = player.rate;
   const gain = ctx.createGain();
-  gain.gain.value = 1;
+  // Quiet files get boosted toward full scale, capped so hiss stays sane.
+  gain.gain.value = bufferPeak > 0.001 ? clamp(0.9 / bufferPeak, 1, 6) : 1;
   src.connect(gain);
   gain.connect(ctx.destination);
   if (extraDestination) gain.connect(extraDestination);
@@ -249,6 +251,7 @@ async function loadAudioBuffer(buffer, name) {
 function computePeaksAndEnergy() {
   peaks = [];
   energy = [];
+  bufferPeak = 0;
   if (!audioBuffer) return;
   const ch = audioBuffer.getChannelData(0);
   const peakBuckets = 900;
@@ -261,6 +264,7 @@ function computePeaksAndEnergy() {
       if (v > max) max = v;
     }
     peaks.push(max);
+    if (max > bufferPeak) bufferPeak = max;
   }
   const slice = Math.floor(audioBuffer.sampleRate * ENERGY_STEP);
   let maxRms = 0.0001;
@@ -290,7 +294,10 @@ async function handleAudioFile(file) {
     const data = await file.arrayBuffer();
     const buffer = await ctx.decodeAudioData(data);
     await loadAudioBuffer(buffer, file.name);
-    setStatus(`Loaded ${file.name}. Set your trim, then tap markers or auto-distribute.`);
+    const peakPct = Math.round(bufferPeak * 100);
+    setStatus(bufferPeak < 0.01
+      ? `Loaded ${file.name}, but it looks silent (peak ${peakPct}%). Check the file plays elsewhere, or try a different export of the song.`
+      : `Loaded ${file.name} (${buffer.duration.toFixed(1)}s, peak ${peakPct}%). Set your trim, then tap markers or auto-distribute.`);
   } catch (err) {
     setStatus("Could not decode that audio file. Try an MP3 or WAV.");
   }
