@@ -132,8 +132,14 @@ const player = {
 };
 
 function ensureCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === "suspended") audioCtx.resume();
+  if (!audioCtx || audioCtx.state === "closed") {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state !== "running") {
+    // Browsers can park the context in suspended or interrupted (output
+    // device change, tab backgrounded). Resume on every user gesture path.
+    audioCtx.resume().catch(() => {});
+  }
   return audioCtx;
 }
 
@@ -228,7 +234,8 @@ async function loadAudioBuffer(buffer, name) {
   state.audioName = name;
   $("audioName").textContent = `${name} (${buffer.duration.toFixed(1)}s)`;
   if (!state.trimEnd || state.trimEnd > buffer.duration) state.trimEnd = buffer.duration;
-  state.trimStart = clamp(state.trimStart, 0, buffer.duration);
+  state.trimStart = clamp(state.trimStart, 0, Math.max(0, buffer.duration - 0.1));
+  if (state.trimEnd <= state.trimStart + 0.1) state.trimEnd = buffer.duration;
   syncTrimInputs();
   computePeaksAndEnergy();
   player.offset = trimStart();
@@ -1565,8 +1572,12 @@ function wireUi() {
   });
 }
 
-function togglePlay() {
+async function togglePlay() {
   if (!audioBuffer) { setStatus("Load an MP3 or the demo track first."); return; }
+  const ctx = ensureCtx();
+  if (ctx.state !== "running") {
+    try { await ctx.resume(); } catch (e) { /* fall through, start anyway */ }
+  }
   if (player.playing) {
     pausePlayback();
   } else {
